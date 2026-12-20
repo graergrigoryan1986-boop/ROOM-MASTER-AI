@@ -1,7 +1,6 @@
 package com.roommaster.ai
 
 import android.content.Context
-import android.net.Uri
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -11,7 +10,7 @@ class RoomProjectRepository(private val context: Context) {
     private val root = File(context.filesDir, "room-projects").apply { mkdirs() }
 
     fun save(
-        uri: Uri,
+        sourceFile: File,
         roomType: String,
         style: String,
         palette: String,
@@ -22,9 +21,12 @@ class RoomProjectRepository(private val context: Context) {
         val id = UUID.randomUUID().toString()
         val folder = File(root, id).apply { mkdirs() }
         val image = File(folder, "room-photo")
-        context.contentResolver.openInputStream(uri)?.use { input ->
+        if (!sourceFile.exists() || sourceFile.length() == 0L) {
+            throw IllegalStateException("Selected photo file is missing or empty")
+        }
+        sourceFile.inputStream().use { input ->
             FileOutputStream(image).use { output -> input.copyTo(output) }
-        } ?: throw IllegalStateException("Cannot read selected photo")
+        }
 
         val project = RoomProject(
             id = id,
