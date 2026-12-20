@@ -189,7 +189,7 @@ jobs:
               "                    try {",
               "                      await _downloadAndLoadRoomModel(useFlashAttention);",
               "                    } catch (error) {",
-              "                      _showTemporaryError('Model download error: $error');",
+              "                      _showTemporaryError('Ошибка загрузки модели: $error');",
               "                    }",
               "                  },",
               "                  icon: const Icon(Icons.download),",
@@ -198,7 +198,7 @@ jobs:
               "              ),",
               "              const SizedBox(height: 12),"
           ])
-          dialog_marker = "title: const Text('Load Model Settings'),\n          description: Column(\n            crossAxisAlignment: CrossAxisAlignment.start,\n            children: [\n              Row("
+          dialog_marker = "title: const Text('Настройки загрузки модели'),\n          description: Column(\n            crossAxisAlignment: CrossAxisAlignment.start,\n            children: [\n              Row("
           if dialog_marker not in s:
               raise SystemExit("Could not locate the exact Load Model Settings dialog")
           dialog_replacement = dialog_marker.replace("              Row(", download_button + "\n              Row(", 1)
