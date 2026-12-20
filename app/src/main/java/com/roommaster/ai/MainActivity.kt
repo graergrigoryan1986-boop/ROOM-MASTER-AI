@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
     private var photoWidth = 0
     private var photoHeight = 0
 
-    private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    private val imagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) handleSelectedPhoto(uri)
     }
 
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
 
         content.addView(sectionTitle("1. Ընտրեք սենյակի լուսանկարը"))
         content.addView(actionButton("ԸՆՏՐԵԼ ԼՈՒՍԱՆԿԱՐ") {
-            imagePicker.launch("image/*")
+            imagePicker.launch(arrayOf("image/*"))
         })
         preview = ImageView(this).apply {
             visibility = View.GONE
@@ -146,20 +146,33 @@ class MainActivity : ComponentActivity() {
 
     private fun handleSelectedPhoto(uri: Uri) {
         try {
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
             val analysis = RoomPhotoAnalyzer.analyze(contentResolver, uri)
+            val bitmap = decodePreview(uri)
+                ?: throw IllegalArgumentException("Image decoder returned empty bitmap")
             selectedImage = uri
             photoWidth = analysis.width
             photoHeight = analysis.height
-            contentResolver.openInputStream(uri)?.use { input ->
-                preview.setImageBitmap(BitmapFactory.decodeStream(input))
-            }
+            preview.setImageBitmap(bitmap)
             preview.visibility = View.VISIBLE
             analysisText.text = "Տեղային վերլուծություն՝ ${analysis.width} × ${analysis.height} px • ${"%.1f".format(Locale.US, analysis.megapixels)} MP • հարաբերակցություն ${"%.2f".format(Locale.US, analysis.aspectRatio)}"
             status.text = "Լուսանկարը պատրաստ է։ Ընտրեք ոճը և պահպանեք նախագիծը։"
-        } catch (_: Exception) {
+        } catch (error: Exception) {
             selectedImage = null
-            status.text = "Չհաջողվեց վերլուծել լուսանկարը։ Ընտրեք մեկ այլ պատկեր։"
-            Toast.makeText(this, "Լուսանկարը չի բացվում։", Toast.LENGTH_SHORT).show()
+            preview.setImageDrawable(null)
+            preview.visibility = View.GONE
+            status.text = "Չհաջողվեց բացել լուսանկարը։ Փորձեք ընտրել JPG կամ PNG պատկեր։"
+            Toast.makeText(this, "Լուսանկարը չի բեռնվել։ ${error.localizedMessage ?: ""}", Toast.LENGTH_LONG).show()
+        } catch (_: OutOfMemoryError) {
+            selectedImage = null
+            preview.setImageDrawable(null)
+            preview.visibility = View.GONE
+            status.text = "Լուսանկարը չափազանց մեծ է։ Ընտրեք ավելի փոքր պատկեր։"
+            Toast.makeText(this, "Լուսանկարը չափազանց մեծ է։", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -222,7 +235,12 @@ class MainActivity : ComponentActivity() {
             return
         }
         selectedImage = null
-        preview.setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+        val bitmap = decodePreview(file)
+        if (bitmap == null) {
+            Toast.makeText(this, "Չհաջողվեց բացել պահպանված լուսանկարը։", Toast.LENGTH_SHORT).show()
+            return
+        }
+        preview.setImageBitmap(bitmap)
         preview.visibility = View.VISIBLE
         analysisText.text = "Պահպանված լուսանկար՝ ${project.imageWidth} × ${project.imageHeight} px"
         status.text = "Բացված է նախագիծը։ ${project.roomType} • ${project.style} • կահույքը պահպանել։"
@@ -233,6 +251,35 @@ class MainActivity : ComponentActivity() {
         styleSpinner.setSelection(styleIndex)
         paletteSpinner.setSelection(paletteIndex)
         notesInput.setText(project.notes)
+    }
+
+
+    private fun decodePreview(uri: Uri): android.graphics.Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1200, 1200)
+            inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+        }
+        return contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }
+
+    private fun decodePreview(file: java.io.File): android.graphics.Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1200, 1200)
+            inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+        }
+        return BitmapFactory.decodeFile(file.absolutePath, options)
+    }
+
+    private fun calculateInSampleSize(width: Int, height: Int, reqWidth: Int, reqHeight: Int): Int {
+        var sample = 1
+        while (width / (sample * 2) >= reqWidth && height / (sample * 2) >= reqHeight) sample *= 2
+        return sample
     }
 
     private fun addSpinner(parent: LinearLayout, values: List<String>): Spinner {
