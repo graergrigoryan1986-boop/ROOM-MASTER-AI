@@ -52,8 +52,7 @@ jobs:
           s = manifest.read_text()
           s = s.replace(
               '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-              '''<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET" />'''
+              "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">" + "\n    <uses-permission android:name=\"android.permission.INTERNET\" />"
           )
           s = s.replace('android:label="Local Diffusion"', 'android:label="ROOM MASTER AI"')
           manifest.write_text(s)
@@ -66,130 +65,133 @@ jobs:
 
           page = Path("lib/img2img_page.dart")
           s = page.read_text()
-          s = s.replace(
-              "import 'dart:io';",
-              '''import 'dart:io';
-          import 'package:crypto/crypto.dart';''',
-              1
-          )
+          s = s.replace("import 'dart:io';", "import 'dart:io';" + "\n" + "import 'package:crypto/crypto.dart';", 1)
           s = s.replace("double strength = 0.5;", "double strength = 0.38;")
           s = s.replace("title: const Text('Image to Image',", "title: const Text('ROOM MASTER AI • ДИЗАЙН КОМНАТЫ',")
 
-          init_marker = """  void initState() {
-              super.initState();
-              _cores = FFIBindings.getCores() * 2;"""
-          init_replacement = """  void initState() {
-              super.initState();
-              _promptController.text = 'Photorealistic interior redesign of this exact room. Preserve the original room geometry, camera viewpoint, walls, ceiling, floor, doors, windows and ALL existing furniture in their exact original positions, sizes and shapes. Do not add, remove, move or replace furniture. Only improve the interior style, colors, lighting, wall finishes, textiles and small decor while keeping the same room and layout. Realistic architectural interior photography.';
-              prompt = _promptController.text;
-              _cores = FFIBindings.getCores() * 2;"""
+          init_marker = "\n".join([
+              "  void initState() {",
+              "    super.initState();",
+              "    _cores = FFIBindings.getCores() * 2;"
+          ])
+          init_replacement = "\n".join([
+              "  void initState() {",
+              "    super.initState();",
+              "    _promptController.text = 'Photorealistic interior redesign of this exact room. Preserve the original room geometry, camera viewpoint, walls, ceiling, floor, doors, windows and ALL existing furniture in their exact original positions, sizes and shapes. Do not add, remove, move or replace furniture. Only improve the interior style, colors, lighting, wall finishes, textiles and small decor while keeping the same room and layout. Realistic architectural interior photography.';",
+              "    prompt = _promptController.text;",
+              "    _cores = FFIBindings.getCores() * 2;"
+          ])
           if init_marker not in s:
               raise SystemExit("Could not locate Img2ImgPage initState marker")
           s = s.replace(init_marker, init_replacement, 1)
 
           method_marker = "  void showModelLoadDialog() {"
-          model_method = dedent("""
-            Future<void> _downloadAndLoadRoomModel(bool useFlashAttention) async {
-              const modelName = 'stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf';
-              const modelUrl = 'https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF/resolve/main/stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf';
-              const expectedSha256 = 'b8944e9fe0b69b36ae1b5bb0185b3a7b8ef14347fe0fa9af6c64c4829022261f';
-              final dir = Directory(await getModelDirectory());
-              final model = File('${dir.path}/$modelName');
-              final partial = File('${model.path}.download');
-              if (await model.exists()) {
-                final digest = await sha256.bind(model.openRead()).first;
-                if (digest.toString() == expectedSha256) {
-                  _initializeProcessor(model.path, useFlashAttention, SDType.NONE, Schedule.DISCRETE);
-                  return;
-                }
-                await model.delete();
-              }
-              if (await partial.exists()) await partial.delete();
-              final client = HttpClient();
-              try {
-                setState(() {
-                  isModelLoading = true;
-                  loadingText = 'Downloading room design model (1.57 GB)...';
-                  status = 'Downloading the free on-device model. Keep the app open and use Wi-Fi.';
-                });
-                final request = await client.getUrl(Uri.parse(modelUrl));
-                request.headers.set(HttpHeaders.userAgentHeader, 'ROOM-MASTER-AI/1.0');
-                final response = await request.close();
-                if (response.statusCode != HttpStatus.ok) {
-                  throw HttpException('Model server returned HTTP ${response.statusCode}');
-                }
-                final total = response.contentLength;
-                var received = 0;
-                final sink = partial.openWrite();
-                try {
-                  await for (final chunk in response) {
-                    sink.add(chunk);
-                    received += chunk.length;
-                    if (mounted && (received % (8 * 1024 * 1024) < chunk.length)) {
-                      setState(() {
-                        final percent = total > 0 ? (received * 100 / total).toStringAsFixed(0) : '?';
-                        loadingText = 'Downloading model: $percent%';
-                        status = 'Downloaded ${(received / (1024 * 1024)).toStringAsFixed(0)} MB of ${total > 0 ? (total / (1024 * 1024)).toStringAsFixed(0) : '?'} MB';
-                      });
-                    }
-                  }
-                } finally {
-                  await sink.flush();
-                  await sink.close();
-                }
-                final digest = await sha256.bind(partial.openRead()).first;
-                if (digest.toString() != expectedSha256) {
-                  throw const FormatException('Downloaded model SHA-256 does not match the verified model file.');
-                }
-                await partial.rename(model.path);
-                if (mounted) {
-                  setState(() {
-                    isModelLoading = false;
-                    loadingText = '';
-                    status = 'Model downloaded and verified. Loading AI engine...';
-                  });
-                }
+          method_body = dedent("""
+          Future<void> _downloadAndLoadRoomModel(bool useFlashAttention) async {
+            const modelName = 'stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf';
+            const modelUrl = 'https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF/resolve/main/stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf';
+            const expectedSha256 = 'b8944e9fe0b69b36ae1b5bb0185b3a7b8ef14347fe0fa9af6c64c4829022261f';
+            final dir = Directory(await getModelDirectory());
+            final model = File('${dir.path}/$modelName');
+            final partial = File('${model.path}.download');
+            if (await model.exists()) {
+              final digest = await sha256.bind(model.openRead()).first;
+              if (digest.toString() == expectedSha256) {
                 _initializeProcessor(model.path, useFlashAttention, SDType.NONE, Schedule.DISCRETE);
-              } catch (error) {
-                if (await partial.exists()) await partial.delete();
-                if (mounted) {
-                  setState(() {
-                    isModelLoading = false;
-                    loadingText = '';
-                    status = 'Model download failed: $error';
-                  });
-                }
-                rethrow;
-              } finally {
-                client.close(force: true);
+                return;
               }
+              await model.delete();
             }
-
-          """)
+            if (await partial.exists()) await partial.delete();
+            final client = HttpClient();
+            try {
+              setState(() {
+                isModelLoading = true;
+                loadingText = 'Downloading room design model (1.57 GB)...';
+                status = 'Downloading the free on-device model. Keep the app open and use Wi-Fi.';
+              });
+              final request = await client.getUrl(Uri.parse(modelUrl));
+              request.headers.set(HttpHeaders.userAgentHeader, 'ROOM-MASTER-AI/1.0');
+              final response = await request.close();
+              if (response.statusCode != HttpStatus.ok) {
+                throw HttpException('Model server returned HTTP ${response.statusCode}');
+              }
+              final total = response.contentLength;
+              var received = 0;
+              final sink = partial.openWrite();
+              try {
+                await for (final chunk in response) {
+                  sink.add(chunk);
+                  received += chunk.length;
+                  if (mounted && (received % (8 * 1024 * 1024) < chunk.length)) {
+                    setState(() {
+                      final percent = total > 0 ? (received * 100 / total).toStringAsFixed(0) : '?';
+                      loadingText = 'Downloading model: $percent%';
+                      status = 'Downloaded ${(received / (1024 * 1024)).toStringAsFixed(0)} MB of ${total > 0 ? (total / (1024 * 1024)).toStringAsFixed(0) : '?'} MB';
+                    });
+                  }
+                }
+              } finally {
+                await sink.flush();
+                await sink.close();
+              }
+              final digest = await sha256.bind(partial.openRead()).first;
+              if (digest.toString() != expectedSha256) {
+                throw const FormatException('Downloaded model SHA-256 does not match the verified model file.');
+              }
+              await partial.rename(model.path);
+              if (mounted) {
+                setState(() {
+                  isModelLoading = false;
+                  loadingText = '';
+                  status = 'Model downloaded and verified. Loading AI engine...';
+                });
+              }
+              _initializeProcessor(model.path, useFlashAttention, SDType.NONE, Schedule.DISCRETE);
+            } catch (error) {
+              if (await partial.exists()) await partial.delete();
+              if (mounted) {
+                setState(() {
+                  isModelLoading = false;
+                  loadingText = '';
+                  status = 'Model download failed: $error';
+                });
+              }
+              rethrow;
+            } finally {
+              client.close(force: true);
+            }
+          }
+          """).strip("\n")
+          method_body = "\n".join("  " + line if line else "" for line in method_body.splitlines()) + "\n\n"
           if method_marker not in s:
               raise SystemExit("Could not locate model dialog marker in img2img page")
-          s = s.replace(method_marker, model_method + method_marker, 1)
+          s = s.replace(method_marker, method_body + method_marker, 1)
 
-          load_marker = """            ShadButton(
-              enabled: !(isModelLoading || isGenerating),
-              onPressed: () async {
-                final modelDirPath = await getModelDirectory();"""
-          download_button = """            ShadButton.outline(
-              enabled: !(isModelLoading || isGenerating),
-              onPressed: () async {
-                Navigator.of(context).pop();
-                try {
-                  await _downloadAndLoadRoomModel(useFlashAttention);
-                } catch (error) {
-                  _showTemporaryError('Model download error: $error');
-                }
-              },
-              child: const Text('Download free model • 1.57 GB'),
-            ),
-            ShadButton(
-              enabled: !(isModelLoading || isGenerating),
-              onPressed: () async {
-                final modelDirPath = await getModelDirectory();"""
+          load_marker = "\n".join([
+              "            ShadButton(",
+              "              enabled: !(isModelLoading || isGenerating),",
+              "              onPressed: () async {",
+              "                final modelDirPath = await getModelDirectory();"
+          ])
+          download_button = "\n".join([
+              "            ShadButton.outline(",
+              "              enabled: !(isModelLoading || isGenerating),",
+              "              onPressed: () async {",
+              "                Navigator.of(context).pop();",
+              "                try {",
+              "                  await _downloadAndLoadRoomModel(useFlashAttention);",
+              "                } catch (error) {",
+              "                  _showTemporaryError('Model download error: $error');",
+              "                }",
+              "              },",
+              "              child: const Text('Download free model • 1.57 GB'),",
+              "            ),",
+              "            ShadButton(",
+              "              enabled: !(isModelLoading || isGenerating),",
+              "              onPressed: () async {",
+              "                final modelDirPath = await getModelDirectory();"
+          ])
           if load_marker not in s:
               raise SystemExit("Could not locate Load Model button in img2img dialog")
           s = s.replace(load_marker, download_button, 1)
@@ -197,8 +199,7 @@ jobs:
 
           pubspec = Path("pubspec.yaml")
           s = pubspec.read_text()
-          s = s.replace('  ffi: ^2.1.3', '''  ffi: ^2.1.3
-            crypto: ^3.0.6''', 1)
+          s = s.replace('  ffi: ^2.1.3', '  ffi: ^2.1.3' + "\n" + '  crypto: ^3.0.6', 1)
           pubspec.write_text(s)
           PY
       - name: Resolve Flutter packages
