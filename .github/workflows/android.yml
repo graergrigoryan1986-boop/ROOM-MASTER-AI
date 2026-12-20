@@ -88,6 +88,8 @@ jobs:
           ]
           for source_text, russian_text in translations:
               s = s.replace(source_text, russian_text)
+          # Не переводим имя метода Dart: Generate входит в Generated.
+          s = s.replace("saveСоздатьdImage", "saveGeneratedImage")
 
           room_prompt = "Photorealistic interior redesign of this exact room. Preserve the original room geometry, camera viewpoint, walls, ceiling, floor, doors, windows and ALL existing furniture in their exact original positions, sizes and shapes. Do not add, remove, move or replace furniture. Only improve the interior style, colors, lighting, wall finishes, textiles and small decor while keeping the same room and layout. Realistic architectural interior photography."
           s = s.replace(
