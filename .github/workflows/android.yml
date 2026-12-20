@@ -67,6 +67,8 @@ jobs:
           s = page.read_text()
           s = s.replace("import 'dart:io';", "import 'dart:io';" + "\n" + "import 'package:crypto/crypto.dart';", 1)
           s = s.replace("double strength = 0.5;", "double strength = 0.38;")
+          s = s.replace("batchCount: 1, // Already passed", "batchCount: 2, // Save two independent room variants", 1)
+          s = s.replace("child: const Text('Generate'),", "child: const Text('Generate 2 variants'),", 1)
           s = s.replace("title: const Text('Image to Image',", "title: const Text('ROOM MASTER AI • ДИЗАЙН КОМНАТЫ',")
 
           room_prompt = "Photorealistic interior redesign of this exact room. Preserve the original room geometry, camera viewpoint, walls, ceiling, floor, doors, windows and ALL existing furniture in their exact original positions, sizes and shapes. Do not add, remove, move or replace furniture. Only improve the interior style, colors, lighting, wall finishes, textiles and small decor while keeping the same room and layout. Realistic architectural interior photography."
