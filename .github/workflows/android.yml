@@ -23,6 +23,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Package Local Diffusion ARM64 native runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_URL="https://github.com/rmatif/Local-Diffusion/releases/download/v0.3/local_diffusion_v0.3.apk"
+          curl --fail --location --retry 3 "$APK_URL" -o /tmp/local-diffusion.apk
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          unzip -Z1 /tmp/local-diffusion.apk | grep '^lib/arm64-v8a/.*\.so$' > /tmp/native-libs.txt
+          test -s /tmp/native-libs.txt
+          while IFS= read -r entry; do
+            name="${entry##*/}"
+            unzip -p /tmp/local-diffusion.apk "$entry" > "app/src/main/jniLibs/arm64-v8a/$name"
+            test -s "app/src/main/jniLibs/arm64-v8a/$name"
+          done < /tmp/native-libs.txt
+          ls -lh app/src/main/jniLibs/arm64-v8a
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
