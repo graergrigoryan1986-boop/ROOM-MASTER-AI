@@ -163,18 +163,20 @@ jobs:
           s = s.replace(method_marker, method_body + method_marker, 1)
 
           download_button = "\n".join([
-              "              ShadButton(",
+              "              SizedBox(",
               "                width: double.infinity,",
-              "                enabled: !(isModelLoading || isGenerating),",
-              "                onPressed: () async {",
-              "                  Navigator.of(context).pop();",
-              "                  try {",
-              "                    await _downloadAndLoadRoomModel(useFlashAttention);",
-              "                  } catch (error) {",
-              "                    _showTemporaryError('Model download error: $error');",
-              "                  }",
-              "                },",
-              "                child: const Text('DOWNLOAD FREE MODEL • 1.57 GB'),",
+              "                child: ElevatedButton.icon(",
+              "                  onPressed: (isModelLoading || isGenerating) ? null : () async {",
+              "                    Navigator.of(context).pop();",
+              "                    try {",
+              "                      await _downloadAndLoadRoomModel(useFlashAttention);",
+              "                    } catch (error) {",
+              "                      _showTemporaryError('Model download error: $error');",
+              "                    }",
+              "                  },",
+              "                  icon: const Icon(Icons.download),",
+              "                  label: const Text('DOWNLOAD FREE MODEL • 1.57 GB'),",
+              "                ),",
               "              ),",
               "              const SizedBox(height: 12),"
           ])
@@ -184,6 +186,12 @@ jobs:
           dialog_replacement = dialog_marker.replace("              Row(", download_button + "\n              Row(", 1)
           s = s.replace(dialog_marker, dialog_replacement, 1)
           page.write_text(s)
+          built_page = page.read_text()
+          if "DOWNLOAD FREE MODEL • 1.57 GB" not in built_page:
+              raise SystemExit("FATAL: download button text missing from patched Dart source")
+          if "ElevatedButton.icon(" not in built_page:
+              raise SystemExit("FATAL: visible Flutter download button widget missing from patched Dart source")
+          print("VERIFIED: download button is present at the start of Load Model Settings description")
 
           pubspec = Path("pubspec.yaml")
           s = pubspec.read_text()
@@ -201,6 +209,9 @@ jobs:
           APK="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/libstable-diffusion.so'
+          mkdir -p /tmp/apk-check
+          unzip -q "$APK" 'lib/arm64-v8a/libapp.so' -d /tmp/apk-check
+          strings /tmp/apk-check/lib/arm64-v8a/libapp.so | grep -F 'DOWNLOAD FREE MODEL'
           ls -lh "$APK"
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
