@@ -243,9 +243,11 @@ jobs:
           APK="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/libstable-diffusion.so'
+          # Проверяем текст кнопки в исходнике: Flutter AOT не обязан хранить UTF-8 строку в libapp.so.
+          grep -F 'СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 2,13 ГБ' lib/img2img_page.dart
           mkdir -p /tmp/apk-check
           unzip -q "$APK" 'lib/arm64-v8a/libapp.so' -d /tmp/apk-check
-          strings /tmp/apk-check/lib/arm64-v8a/libapp.so | grep -F 'СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ'
+          test -s /tmp/apk-check/lib/arm64-v8a/libapp.so
           ls -lh "$APK"
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
