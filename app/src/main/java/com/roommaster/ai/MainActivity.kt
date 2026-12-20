@@ -2,6 +2,9 @@ package com.roommaster.ai
 
 import android.graphics.BitmapFactory
 import android.net.Uri
+import java.io.File
+import java.io.FileOutputStream
+import java.io.FileInputStream
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -31,11 +34,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var analysisText: TextView
     private lateinit var projectsContainer: LinearLayout
     private val repository by lazy { RoomProjectRepository(this) }
-    private var selectedImage: Uri? = null
+    private var selectedImage: File? = null
     private var photoWidth = 0
     private var photoHeight = 0
 
-    private val imagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) handleSelectedPhoto(uri)
     }
 
@@ -67,7 +70,7 @@ class MainActivity : ComponentActivity() {
 
         content.addView(sectionTitle("1. Ընտրեք սենյակի լուսանկարը"))
         content.addView(actionButton("ԸՆՏՐԵԼ ԼՈՒՍԱՆԿԱՐ") {
-            imagePicker.launch(arrayOf("image/*"))
+            imagePicker.launch("image/*")
         })
         preview = ImageView(this).apply {
             visibility = View.GONE
@@ -145,16 +148,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleSelectedPhoto(uri: Uri) {
+        var imported: File? = null
         try {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            val analysis = RoomPhotoAnalyzer.analyze(contentResolver, uri)
-            val bitmap = decodePreview(uri)
+            imported = importPhotoToPrivateFile(uri)
+            val analysis = RoomPhotoAnalyzer.analyze(imported)
+            val bitmap = decodePreview(imported)
                 ?: throw IllegalArgumentException("Image decoder returned empty bitmap")
-            selectedImage = uri
+            selectedImage?.delete()
+            selectedImage = imported
             photoWidth = analysis.width
             photoHeight = analysis.height
             preview.setImageBitmap(bitmap)
@@ -162,12 +163,14 @@ class MainActivity : ComponentActivity() {
             analysisText.text = "Տեղային վերլուծություն՝ ${analysis.width} × ${analysis.height} px • ${"%.1f".format(Locale.US, analysis.megapixels)} MP • հարաբերակցություն ${"%.2f".format(Locale.US, analysis.aspectRatio)}"
             status.text = "Լուսանկարը պատրաստ է։ Ընտրեք ոճը և պահպանեք նախագիծը։"
         } catch (error: Exception) {
+            imported?.delete()
             selectedImage = null
             preview.setImageDrawable(null)
             preview.visibility = View.GONE
-            status.text = "Չհաջողվեց բացել լուսանկարը։ Փորձեք ընտրել JPG կամ PNG պատկեր։"
-            Toast.makeText(this, "Լուսանկարը չի բեռնվել։ ${error.localizedMessage ?: ""}", Toast.LENGTH_LONG).show()
+            status.text = "Չհաջողվեց կարդալ ընտրված լուսանկարը։ Փորձեք ընտրել նկարը հեռախոսի Պատկերասրահից։"
+            Toast.makeText(this, "Լուսանկարի սխալ․ ${error.javaClass.simpleName}: ${error.localizedMessage ?: "անհայտ սխալ"}", Toast.LENGTH_LONG).show()
         } catch (_: OutOfMemoryError) {
+            imported?.delete()
             selectedImage = null
             preview.setImageDrawable(null)
             preview.visibility = View.GONE
@@ -176,15 +179,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun importPhotoToPrivateFile(uri: Uri): File {
+        val target = File(cacheDir, "room-photo-${System.currentTimeMillis()}.img")
+        val input = contentResolver.openInputStream(uri)
+            ?: contentResolver.openAssetFileDescriptor(uri, "r")?.let {
+                FileInputStream(it.fileDescriptor).also { stream -> it.close() }
+            }
+            ?: throw IllegalStateException("Provider returned no readable stream for $uri")
+        input.use { source -> FileOutputStream(target).use { output -> source.copyTo(output) } }
+        if (!target.exists() || target.length() == 0L) {
+            target.delete()
+            throw IllegalStateException("Selected image is empty")
+        }
+        return target
+    }
+
     private fun saveProject() {
-        val uri = selectedImage
-        if (uri == null) {
+        val photoFile = selectedImage
+        if (photoFile == null) {
             Toast.makeText(this, "Նախ ընտրեք սենյակի լուսանկարը։", Toast.LENGTH_SHORT).show()
             return
         }
         try {
             val project = repository.save(
-                uri = uri,
+                sourceFile = photoFile,
                 roomType = roomSpinner.selectedItem.toString(),
                 style = styleSpinner.selectedItem.toString(),
                 palette = paletteSpinner.selectedItem.toString(),
@@ -234,7 +252,7 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, "Նախագծի լուսանկարը չի գտնվել։", Toast.LENGTH_SHORT).show()
             return
         }
-        selectedImage = null
+        selectedImage = file
         val bitmap = decodePreview(file)
         if (bitmap == null) {
             Toast.makeText(this, "Չհաջողվեց բացել պահպանված լուսանկարը։", Toast.LENGTH_SHORT).show()
@@ -253,17 +271,6 @@ class MainActivity : ComponentActivity() {
         notesInput.setText(project.notes)
     }
 
-
-    private fun decodePreview(uri: Uri): android.graphics.Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, 1200, 1200)
-            inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
-        }
-        return contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }
 
     private fun decodePreview(file: java.io.File): android.graphics.Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
