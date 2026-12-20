@@ -73,12 +73,12 @@ jobs:
           # Переводим основные элементы интерфейса на русский.
           translations = [
               ("Load Model Settings", "Настройки загрузки модели"),
-              ("DOWNLOAD FREE MODEL • 1.57 GB", "СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 1,57 ГБ"),
+              ("DOWNLOAD FREE MODEL • 2.13 GB", "СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 2,13 ГБ"),
               ("Generate 2 variants", "Создать 2 варианта"),
               ("Generate", "Создать"),
               ("Cancel", "Отмена"),
               ("Select Model", "Выбрать модель"),
-              ("Downloading room design model (1.57 GB)...", "Загрузка модели дизайна комнаты (1,57 ГБ)..."),
+              ("Downloading room design model (2.13 GB)...", "Загрузка модели дизайна комнаты (2,13 ГБ)..."),
               ("Downloading the free on-device model. Keep the app open and use Wi-Fi.", "Загружается бесплатная модель на телефон. Не закрывайте приложение, используйте Wi-Fi."),
               ("Downloading model: ", "Загрузка модели: "),
               ("Downloaded ", "Загружено "),
@@ -100,9 +100,9 @@ jobs:
           method_marker = "  void showModelLoadDialog() {"
           method_body = dedent("""
           Future<void> _downloadAndLoadRoomModel(bool useFlashAttention) async {
-            const modelName = 'stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf';
-            const modelUrl = 'https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF/resolve/main/stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf';
-            const expectedSha256 = 'b8944e9fe0b69b36ae1b5bb0185b3a7b8ef14347fe0fa9af6c64c4829022261f';
+            const modelName = 'v1-5-pruned-emaonly-fp16.safetensors';
+            const modelUrl = 'https://huggingface.co/Comfy-Org/stable-diffusion-1.5/resolve/main/v1-5-pruned-emaonly-fp16.safetensors';
+            const expectedSha256 = 'e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916';
             final dir = Directory(await getModelDirectory());
             final model = File('${dir.path}/$modelName');
             final partial = File('${model.path}.download');
@@ -119,7 +119,7 @@ jobs:
             try {
               setState(() {
                 isModelLoading = true;
-                loadingText = 'Downloading room design model (1.57 GB)...';
+                loadingText = 'Downloading room design model (2.13 GB)...';
                 status = 'Downloading the free on-device model. Keep the app open and use Wi-Fi.';
               });
               final request = await client.getUrl(Uri.parse(modelUrl));
@@ -175,6 +175,20 @@ jobs:
             }
           }
           """).strip("\n")
+          # Все сообщения загрузчика показываем по-русски.
+          method_translations = [
+              ("Downloading room design model (2.13 GB)...", "Загрузка модели для дизайна комнаты (2,13 ГБ)..."),
+              ("Downloading the free on-device model. Keep the app open and use Wi-Fi.", "Загружается бесплатная модель на телефон. Не закрывайте приложение и используйте Wi-Fi."),
+              ("Downloading model: ", "Загрузка модели: "),
+              ("Downloaded ", "Загружено "),
+              (" MB of ", " МБ из "),
+              ("Model downloaded and verified. Loading AI engine...", "Модель загружена и проверена. Запускается искусственный интеллект..."),
+              ("Model download failed: ", "Не удалось загрузить модель: "),
+              ("Model server returned HTTP ", "Сервер модели вернул ошибку HTTP "),
+              ("Downloaded model SHA-256 does not match the verified model file.", "Контрольная сумма загруженной модели не совпадает. Файл отклонён."),
+          ]
+          for source_text, russian_text in method_translations:
+              method_body = method_body.replace(source_text, russian_text)
           method_body = "\n".join("  " + line if line else "" for line in method_body.splitlines()) + "\n\n"
           if method_marker not in s:
               raise SystemExit("Could not locate model dialog marker in img2img page")
@@ -193,7 +207,7 @@ jobs:
               "                    }",
               "                  },",
               "                  icon: const Icon(Icons.download),",
-              "                  label: const Text('СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 1,57 ГБ'),",
+              "                  label: const Text('СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 2,13 ГБ'),",
               "                ),",
               "              ),",
               "              const SizedBox(height: 12),"
@@ -205,7 +219,7 @@ jobs:
           s = s.replace(dialog_marker, dialog_replacement, 1)
           page.write_text(s)
           built_page = page.read_text()
-          if "СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 1,57 ГБ" not in built_page:
+          if "СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 2,13 ГБ" not in built_page:
               raise SystemExit("FATAL: download button text missing from patched Dart source")
           if "ElevatedButton.icon(" not in built_page:
               raise SystemExit("FATAL: visible Flutter download button widget missing from patched Dart source")
