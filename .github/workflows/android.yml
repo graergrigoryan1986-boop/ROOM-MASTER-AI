@@ -162,33 +162,26 @@ jobs:
               raise SystemExit("Could not locate model dialog marker in img2img page")
           s = s.replace(method_marker, method_body + method_marker, 1)
 
-          load_marker = "\n".join([
-              "            ShadButton(",
-              "              enabled: !(isModelLoading || isGenerating),",
-              "              onPressed: () async {",
-              "                final modelDirPath = await getModelDirectory();"
+          download_button = "\\n".join([
+              "              ShadButton(",
+              "                width: double.infinity,",
+              "                enabled: !(isModelLoading || isGenerating),",
+              "                onPressed: () async {",
+              "                  Navigator.of(context).pop();",
+              "                  try {",
+              "                    await _downloadAndLoadRoomModel(useFlashAttention);",
+              "                  } catch (error) {",
+              "                    _showTemporaryError('Model download error: $error');",
+              "                  }",
+              "                },",
+              "                child: const Text('DOWNLOAD FREE MODEL • 1.57 GB'),",
+              "              ),",
+              "              const SizedBox(height: 12),"
           ])
-          download_button = "\n".join([
-              "            ShadButton.outline(",
-              "              enabled: !(isModelLoading || isGenerating),",
-              "              onPressed: () async {",
-              "                Navigator.of(context).pop();",
-              "                try {",
-              "                  await _downloadAndLoadRoomModel(useFlashAttention);",
-              "                } catch (error) {",
-              "                  _showTemporaryError('Model download error: $error');",
-              "                }",
-              "              },",
-              "              child: const Text('Download free model • 1.57 GB'),",
-              "            ),",
-              "            ShadButton(",
-              "              enabled: !(isModelLoading || isGenerating),",
-              "              onPressed: () async {",
-              "                final modelDirPath = await getModelDirectory();"
-          ])
-          if load_marker not in s:
-              raise SystemExit("Could not locate Load Model button in img2img dialog")
-          s = s.replace(load_marker, download_button, 1)
+          dialog_marker = '"children: [",\n              "              Row("'
+          if dialog_marker not in s:
+              raise SystemExit("Could not locate model settings dialog content")
+          s = s.replace(dialog_marker, '"children: [",\n' + '              download_button,\n              "              Row("', 1)
           page.write_text(s)
 
           pubspec = Path("pubspec.yaml")
