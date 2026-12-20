@@ -1,8 +1,7 @@
 package com.roommaster.ai
 
-import android.content.ContentResolver
 import android.graphics.BitmapFactory
-import android.net.Uri
+import java.io.File
 
 data class RoomPhotoAnalysis(
     val width: Int,
@@ -12,13 +11,17 @@ data class RoomPhotoAnalysis(
 )
 
 object RoomPhotoAnalyzer {
-    fun analyze(resolver: ContentResolver, uri: Uri): RoomPhotoAnalysis {
+    fun analyze(file: File): RoomPhotoAnalysis {
+        if (!file.exists() || file.length() == 0L) {
+            throw IllegalArgumentException("Photo file is missing or empty")
+        }
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?: throw IllegalStateException("Cannot open photo")
+        BitmapFactory.decodeFile(file.absolutePath, options)
         val width = options.outWidth
         val height = options.outHeight
-        if (width <= 0 || height <= 0) throw IllegalArgumentException("Unsupported image")
+        if (width <= 0 || height <= 0) {
+            throw IllegalArgumentException("Unsupported or corrupted image file")
+        }
         return RoomPhotoAnalysis(
             width = width,
             height = height,
