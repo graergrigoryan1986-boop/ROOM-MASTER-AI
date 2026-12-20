@@ -2,19 +2,21 @@
 
 Android application for room analysis and interior redesign.
 
-## Product decisions
-- Platform: Android (Kotlin).
-- Rooms: all room types.
-- Existing furniture: preserve all existing furniture as a primary constraint.
-- Results: provide two design alternatives.
-- Processing: hybrid mode — capture, measurements and preliminary analysis on-device; online visualization when a network connection is available.
+## Confirmed product requirements
+- Android application.
+- All room types.
+- Preserve all existing furniture as a primary design constraint.
+- Produce two alternative design concepts.
+- Hybrid workflow: photo selection, project storage and preliminary work on-device; AI visualization online.
 
-## Planned implementation
-1. Room photo capture and import.
-2. Room type selection and guided photo capture.
-3. On-device project storage and room measurements workflow.
-4. Two visualization requests preserving existing furniture.
-5. Export and share results.
+## Current MVP
+- Import a room photo using Android's system photo picker.
+- Select a room type.
+- Save the photo and project metadata in the app's private storage.
+- Display the two requested alternative-result slots and clearly explain the current visualization integration status.
 
-## Status
-Project repository initialized. Application source code and automated Android build are not yet added.
+## Build
+The GitHub Actions workflow at `.github/workflows/android.yml` builds a debug APK on pushes to the default branch and uploads it as an Actions artifact.
+
+## Important status
+This is an initial Android MVP, not the finished AI interior-design product. Actual AI image generation, furniture-preservation validation, measurement/room analysis, and export are not yet integrated. These require an online visualization provider and additional implementation.
