@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
 
         content.addView(sectionTitle("3. Պահպանել նախագիծը"))
         content.addView(actionButton("ՊԱՀՊԱՆԵԼ ՆԱԽԱԳԻԾԸ") { saveProject() })
+        content.addView(actionButton("ԲԱՑԵԼ ԿԱՀՈՒՅՔԻ ԽՄԲԱԳՐԻՉԸ") { openFurnitureEditor() })
         status = label("Ընտրեք լուսանկարը՝ նոր նախագիծ սկսելու համար։", 14f, 0xFF536477.toInt())
         status.setPadding(0, dp(10), 0, dp(10))
         content.addView(status)
@@ -145,6 +146,16 @@ class MainActivity : ComponentActivity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+    }
+
+
+    private fun openFurnitureEditor() {
+        val photo = selectedImage
+        if (photo == null || !photo.exists()) {
+            Toast.makeText(this, "Նախ ընտրեք կամ բացեք սենյակի նախագիծը։", Toast.LENGTH_SHORT).show()
+            return
+        }
+        startActivity(android.content.Intent(this, FurnitureEditorActivity::class.java).putExtra("image_path", photo.absolutePath))
     }
 
     private fun handleSelectedPhoto(uri: Uri) {
