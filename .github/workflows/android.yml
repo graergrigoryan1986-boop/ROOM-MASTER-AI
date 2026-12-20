@@ -162,7 +162,7 @@ jobs:
               raise SystemExit("Could not locate model dialog marker in img2img page")
           s = s.replace(method_marker, method_body + method_marker, 1)
 
-          download_button = "\\n".join([
+          download_button = "\n".join([
               "              ShadButton(",
               "                width: double.infinity,",
               "                enabled: !(isModelLoading || isGenerating),",
@@ -178,10 +178,10 @@ jobs:
               "              ),",
               "              const SizedBox(height: 12),"
           ])
-          dialog_marker = '"children: [",\n              "              Row("'
+          dialog_marker = "children: [\n              Row("
           if dialog_marker not in s:
               raise SystemExit("Could not locate model settings dialog content")
-          s = s.replace(dialog_marker, '"children: [",\n' + '              download_button,\n              "              Row("', 1)
+          s = s.replace(dialog_marker, "children: [\n" + download_button + "\n              Row(", 1)
           page.write_text(s)
 
           pubspec = Path("pubspec.yaml")
