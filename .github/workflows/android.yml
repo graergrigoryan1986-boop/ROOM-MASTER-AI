@@ -70,6 +70,24 @@ jobs:
           s = s.replace("batchCount: 1, // Already passed", "batchCount: 2, // Save two independent room variants", 1)
           s = s.replace("child: const Text('Generate'),", "child: const Text('Generate 2 variants'),", 1)
           s = s.replace("title: const Text('Image to Image',", "title: const Text('ROOM MASTER AI • ДИЗАЙН КОМНАТЫ',")
+          # Переводим основные элементы интерфейса на русский.
+          translations = [
+              ("Load Model Settings", "Настройки загрузки модели"),
+              ("DOWNLOAD FREE MODEL • 1.57 GB", "СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 1,57 ГБ"),
+              ("Generate 2 variants", "Создать 2 варианта"),
+              ("Generate", "Создать"),
+              ("Cancel", "Отмена"),
+              ("Select Model", "Выбрать модель"),
+              ("Downloading room design model (1.57 GB)...", "Загрузка модели дизайна комнаты (1,57 ГБ)..."),
+              ("Downloading the free on-device model. Keep the app open and use Wi-Fi.", "Загружается бесплатная модель на телефон. Не закрывайте приложение, используйте Wi-Fi."),
+              ("Downloading model: ", "Загрузка модели: "),
+              ("Downloaded ", "Загружено "),
+              ("Model downloaded and verified. Loading AI engine...", "Модель загружена и проверена. Запускается искусственный интеллект..."),
+              ("Model download failed: ", "Не удалось загрузить модель: "),
+              ("Model download error: ", "Ошибка загрузки модели: "),
+          ]
+          for source_text, russian_text in translations:
+              s = s.replace(source_text, russian_text)
 
           room_prompt = "Photorealistic interior redesign of this exact room. Preserve the original room geometry, camera viewpoint, walls, ceiling, floor, doors, windows and ALL existing furniture in their exact original positions, sizes and shapes. Do not add, remove, move or replace furniture. Only improve the interior style, colors, lighting, wall finishes, textiles and small decor while keeping the same room and layout. Realistic architectural interior photography."
           s = s.replace(
@@ -175,7 +193,7 @@ jobs:
               "                    }",
               "                  },",
               "                  icon: const Icon(Icons.download),",
-              "                  label: const Text('DOWNLOAD FREE MODEL • 1.57 GB'),",
+              "                  label: const Text('СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 1,57 ГБ'),",
               "                ),",
               "              ),",
               "              const SizedBox(height: 12),"
@@ -187,7 +205,7 @@ jobs:
           s = s.replace(dialog_marker, dialog_replacement, 1)
           page.write_text(s)
           built_page = page.read_text()
-          if "DOWNLOAD FREE MODEL • 1.57 GB" not in built_page:
+          if "СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ • 1,57 ГБ" not in built_page:
               raise SystemExit("FATAL: download button text missing from patched Dart source")
           if "ElevatedButton.icon(" not in built_page:
               raise SystemExit("FATAL: visible Flutter download button widget missing from patched Dart source")
@@ -211,7 +229,7 @@ jobs:
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/libstable-diffusion.so'
           mkdir -p /tmp/apk-check
           unzip -q "$APK" 'lib/arm64-v8a/libapp.so' -d /tmp/apk-check
-          strings /tmp/apk-check/lib/arm64-v8a/libapp.so | grep -F 'DOWNLOAD FREE MODEL'
+          strings /tmp/apk-check/lib/arm64-v8a/libapp.so | grep -F 'СКАЧАТЬ БЕСПЛАТНУЮ МОДЕЛЬ'
           ls -lh "$APK"
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
